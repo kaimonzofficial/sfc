@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Manajemen Pesanan - Satria Fried Chicken</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/socket.io/socket.io.js"></script>
+</head>
+<body class="bg-[#f4f6f9] text-slate-900 min-h-screen">
+  <!-- Header -->
+  <header class="bg-[#0b172a] text-white px-5 py-3.5 shadow">
+    <div class="max-w-5xl mx-auto flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-orange-500 flex items-center justify-center font-bold text-lg">🍗</div>
+        <div>
+          <h1 class="font-bold text-base sm:text-lg leading-tight">Satria Fried Chicken</h1>
+          <p class="text-xs text-slate-300">Sistem Kasir &amp; Manajemen Pesanan Ayam Mentah &amp; Goreng</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="/api/orders/export.csv"
+          class="bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs sm:text-sm font-semibold px-3.5 py-2.5 rounded-xl border border-slate-700">
+          Export CSV
+        </a>
+        <button onclick="openModal()"
+          class="bg-[#f97316] hover:bg-orange-600 text-white text-sm font-semibold px-4 py-2.5 rounded-xl flex items-center gap-1.5">
+          <span>+</span><span>Tambah Pesanan Baru</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto p-4 sm:p-5 space-y-4">
+    <!-- 4 KPI Cards -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center font-bold">📋</div>
+        <div>
+          <p class="text-xs text-slate-500">Total Pesanan</p>
+          <p id="kpiTotal" class="text-2xl font-extrabold text-slate-900 leading-tight">0</p>
+        </div>
+      </div>
+      <div class="bg-white rounded-2xl p-4 border border-amber-300 flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold">🕒</div>
+        <div>
+          <p class="text-xs text-amber-700 font-medium">Perlu Disiapkan</p>
+          <p id="kpiPrep" class="text-2xl font-extrabold text-amber-500 leading-tight">0</p>
+        </div>
+      </div>
+      <div class="bg-white rounded-2xl p-4 border border-sky-200 flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center font-bold">🛍️</div>
+        <div>
+          <p class="text-xs text-sky-700 font-medium">Siap Diambil</p>
+          <p id="kpiReady" class="text-2xl font-extrabold text-sky-600 leading-tight">0</p>
+        </div>
+      </div>
+      <div class="bg-white rounded-2xl p-4 border border-emerald-200 flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">✓</div>
+        <div>
+          <p class="text-xs text-emerald-700 font-medium">Selesai</p>
+          <p id="kpiDone" class="text-2xl font-extrabold text-emerald-600 leading-tight">0</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Filter Card -->
+    <section class="bg-white rounded-2xl p-4 border border-slate-200 space-y-3">
+      <div id="tabBar" class="flex flex-wrap gap-2"></div>
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5">
+        <input id="searchInput" oninput="renderOrders()" placeholder="🔍 Cari nama pembeli..."
+          class="md:col-span-6 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-slate-400" />
+        <select id="timeFilter" onchange="renderOrders()" class="md:col-span-3 border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-white">
+          <option value="Semua">Semua Waktu</option>
+          <option value="Pagi">Pagi</option>
+          <option value="Siang">Siang</option>
+          <option value="Sore">Sore</option>
+          <option value="Malam">Malam</option>
+        </select>
+        <select id="catFilter" onchange="renderOrders()" class="md:col-span-3 border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-white">
+          <option value="Semua">Semua Kategori</option>
+          <option value="Ayam Mentah">Ayam Mentah</option>
+          <option value="Ayam Goreng">Ayam Goreng</option>
+          <option value="Campur">Campur</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- Orders Grid -->
+    <section id="ordersList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></section>
+  </main>
+
+  <!-- Modal Tambah / Edit Pesanan -->
+  <div id="modalBackdrop" class="hidden fixed inset-0 bg-slate-950/60 z-50 items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-[#0b172a] text-white rounded-2xl w-full max-w-xl p-5 sm:p-6 shadow-2xl border border-slate-800 my-auto">
+      <div class="flex items-start justify-between gap-3 mb-4">
+        <div>
+          <h2 id="modalTitle" class="font-bold text-lg leading-tight">Tambah Pesanan Baru</h2>
+          <p class="text-xs text-slate-400 mt-0.5">Isi detail pembeli, waktu ambil, dan item custom pesanan.</p>
+        </div>
+        <button onclick="closeModal()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center">✕</button>
+      </div>
+
+      <form id="orderForm" class="space-y-4">
+        <input type="hidden" id="editOrderId" />
+        <input type="hidden" id="fStatus" value="Diterima" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-200 mb-1.5">Nama Pembeli <span class="text-rose-400">*</span></label>
+            <input id="fNama" required placeholder="Contoh: Ibu Rina / Pak Budi"
+              class="w-full bg-white text-slate-900 rounded-xl px-3.5 py-2.5 text-sm border-2 border-[#f97316] focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-200 mb-1.5">No. Whatsapp <span class="text-slate-400 font-normal">(opsional)</span></label>
+            <input id="fWa" placeholder="Contoh: 081234567890"
+              class="w-full bg-white text-slate-900 rounded-xl px-3.5 py-2.5 text-sm border border-slate-200 focus:outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-200 mb-1.5">Kategori Pesanan <span class="text-rose-400">*</span></label>
+          <div id="kategoriPills" class="grid grid-cols-3 gap-2">
+            <button type="button" data-val="Ayam Mentah" onclick="selectKategori('Ayam Mentah')"
+              class="cat-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold border transition">Ayam Mentah</button>
+            <button type="button" data-val="Ayam Goreng" onclick="selectKategori('Ayam Goreng')"
+              class="cat-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold border transition">Ayam Goreng</button>
+            <button type="button" data-val="Campur" onclick="selectKategori('Campur')"
+              class="cat-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold border transition">Campur</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-200 mb-1.5">Tanggal Pengambilan <span class="text-rose-400">*</span></label>
+            <input id="fTanggal" type="date" required
+              class="w-full bg-white text-slate-900 rounded-xl px-3.5 py-2.5 text-sm border border-slate-200 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-200 mb-1.5">Waktu Pengambilan <span class="text-rose-400">*</span></label>
+            <div id="sesiPills" class="grid grid-cols-4 gap-1.5">
+              <button type="button" data-val="Pagi" onclick="selectSesi('Pagi')"
+                class="sesi-btn py-2.5 px-2 rounded-xl text-xs font-semibold border transition">Pagi</button>
+              <button type="button" data-val="Siang" onclick="selectSesi('Siang')"
+                class="sesi-btn py-2.5 px-2 rounded-xl text-xs font-semibold border transition">Siang</button>
+              <button type="button" data-val="Sore" onclick="selectSesi('Sore')"
+                class="sesi-btn py-2.5 px-2 rounded-xl text-xs font-semibold border transition">Sore</button>
+              <button type="button" data-val="Malam" onclick="selectSesi('Malam')"
+                class="sesi-btn py-2.5 px-2 rounded-xl text-xs font-semibold border transition">Malam</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rincian Item Pesanan -->
+        <div class="bg-white text-slate-900 rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <p class="text-xs font-bold text-slate-900">Rincian Item Pesanan</p>
+              <p class="text-[11px] text-slate-500">Bebas isi bagian ayam, berat/jumlah, dan harga.</p>
+            </div>
+            <button type="button" onclick="addItemRow()"
+              class="text-xs font-semibold text-[#f97316] border border-[#f97316] hover:bg-orange-50 px-3 py-1.5 rounded-lg">
+              + Tambah Item
+            </button>
+          </div>
+
+          <div id="itemsContainer" class="space-y-2"></div>
+
+          <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+            <span class="text-xs font-semibold text-slate-600">Total Harga</span>
+            <span id="modalTotalText" class="text-base font-extrabold text-[#f97316]">Rp 0</span>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-200 mb-1.5">Catatan Tambahan <span class="text-slate-400 font-normal">(opsional)</span></label>
+          <textarea id="fCatatan" rows="2" placeholder="Contoh: Potong 8 agak besar, pisah sambal bawang, tanpa kepala..."
+            class="w-full bg-white text-slate-900 rounded-xl px-3.5 py-2.5 text-sm border border-slate-200 focus:outline-none"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-1">
+          <button type="button" onclick="closeModal()"
+            class="px-4 py-2.5 rounded-xl bg-white text-slate-800 hover:bg-slate-100 text-sm font-semibold">
+            Batal
+          </button>
+          <button type="submit" id="saveBtn"
+            class="px-5 py-2.5 rounded-xl bg-[#f97316] hover:bg-orange-600 text-white text-sm font-semibold">
+            Simpan Pesanan
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Konfirmasi Hapus -->
+  <div id="deleteModalBackdrop" class="hidden fixed inset-0 bg-slate-950/65 z-50 items-center justify-center p-4">
+    <div class="bg-[#0b172a] text-white rounded-2xl w-full max-w-md p-5 sm:p-6 border border-slate-800 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-400 flex items-center justify-center text-lg">
+            🗑️
+          </div>
+          <div>
+            <h3 class="font-bold text-base leading-tight">Hapus Pesanan?</h3>
+            <p class="text-xs text-slate-400 mt-0.5">Data akan dihapus permanen dari database.</p>
+          </div>
+        </div>
+        <button onclick="closeDeleteModal()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center">✕</button>
+      </div>
+
+      <div id="deleteOrderSummary" class="bg-slate-900/90 border border-slate-800 rounded-xl p-3.5 text-xs space-y-1.5 text-slate-200"></div>
+
+      <div class="flex items-center justify-end gap-2.5 pt-1">
+        <button type="button" onclick="closeDeleteModal()"
+          class="px-4 py-2.5 rounded-xl bg-white text-slate-800 hover:bg-slate-100 text-sm font-semibold">
+          Batal
+        </button>
+        <button type="button" id="confirmDeleteBtn" onclick="confirmDeleteOrder()"
+          class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">
+          Ya, Hapus
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifikasi -->
+  <div id="toastBox" class="hidden fixed bottom-5 right-5 z-[60] max-w-sm rounded-xl px-4 py-3 text-sm font-semibold shadow-xl border"></div>
+
+  <script>
+    const STATUS_TABS = ["Semua", "Diterima", "Disiapkan", "Siap Diambil", "Pesanan Diterima"];
+    let activeTab = "Semua";
+    let orders = [];
+    let selectedKategori = "Ayam Mentah";
+    let selectedSesi = "Pagi";
+    let pendingDeleteId = null;
+    let toastTimer = null;
+
+    const rp = (n) => "Rp " + (Number(n) || 0).toLocaleString("id-ID");
+
+    function showToast(message, type = "success") {
+      const el = document.getElementById("toastBox");
+      el.className = "fixed bottom-5 right-5 z-[60] max-w-sm rounded-xl px-4 py-3 text-sm font-semibold shadow-xl border " + (
+        type === "error"
+          ? "bg-rose-950 text-rose-100 border-rose-700"
+          : "bg-[#0b172a] text-white border-[#f97316]"
+      );
+      el.textContent = message;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add("hidden"), 3000);
+    }
+
+    function todayWitaIso() {
+      return new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Makassar", year: "numeric", month: "2-digit", day: "2-digit"
+      }).format(new Date());
+    }
+
+    function formatTanggalWita(val) {
+      if (!val) return "-";
+      const raw = String(val).trim();
+      const d = new Date(raw);
+      if (!Number.isNaN(d.getTime()) && (raw.includes("T") || raw.includes("GMT") || raw.includes("UTC"))) {
+        return new Intl.DateTimeFormat("id-ID", {
+          timeZone: "Asia/Makassar", day: "numeric", month: "short", year: "numeric"
+        }).format(d);
+      }
+      return raw;
+    }
+
+    function selectKategori(val) {
+      selectedKategori = val;
+      document.querySelectorAll(".cat-btn").forEach((btn) => {
+        const active = btn.dataset.val === val;
+        btn.className = "cat-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold border transition " + (
+          active
+            ? "bg-white text-rose-600 border-rose-500 ring-1 ring-rose-500"
+            : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+        );
+      });
+    }
+
+    function selectSesi(val) {
+      selectedSesi = val;
+      document.querySelectorAll(".sesi-btn").forEach((btn) => {
+        const active = btn.dataset.val === val;
+        btn.className = "sesi-btn py-2.5 px-2 rounded-xl text-xs font-semibold border transition " + (
+          active
+            ? "bg-white text-sky-600 border-sky-500 ring-1 ring-sky-500"
+            : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+        );
+      });
+    }
+
+    function addItemRow(item = { name: "", qty: "", price: "" }) {
+      const container = document.getElementById("itemsContainer");
+      const row = document.createElement("div");
+      row.className = "item-row grid grid-cols-12 gap-2 items-center";
+      row.innerHTML = `
+        <input type="text" value="${item.name || ""}" placeholder="Nama item (mis: Paha Atas)"
+          class="item-name col-span-5 border border-slate-200 rounded-xl px-3 py-2 text-xs sm:text-sm focus:outline-none focus:border-orange-400" />
+        <input type="text" value="${item.qty || ""}" placeholder="Berat (mis: 1.5 kg)"
+          class="item-qty col-span-3 border border-slate-200 rounded-xl px-2.5 py-2 text-xs sm:text-sm focus:outline-none focus:border-orange-400" />
+        <div class="col-span-3 flex items-center border border-slate-200 rounded-xl px-2 py-2 bg-slate-50">
+          <span class="text-[11px] text-slate-400 mr-1">Rp</span>
+          <input type="number" min="0" step="100" oninput="recalcTotal()" value="${item.price || ""}" placeholder="0"
+            class="item-price w-full bg-transparent text-xs sm:text-sm font-semibold focus:outline-none" />
+        </div>
+        <button type="button" onclick="removeItemRow(this)" title="Hapus item"
+          class="col-span-1 text-slate-400 hover:text-rose-600 text-center font-bold py-2">✕</button>
+      `;
+      container.appendChild(row);
+      recalcTotal();
+    }
+
+    function removeItemRow(btn) {
+      const rows = document.querySelectorAll(".item-row");
+      if (rows.length <= 1) {
+        rows[0].querySelector(".item-name").value = "";
+        rows[0].querySelector(".item-qty").value = "";
+        rows[0].querySelector(".item-price").value = "";
+      } else {
+        btn.closest(".item-row").remove();
+      }
+      recalcTotal();
+    }
+
+    function recalcTotal() {
+      let total = 0;
+      document.querySelectorAll(".item-price").forEach((inp) => {
+        total += Number(inp.value) || 0;
+      });
+      document.getElementById("modalTotalText").textContent = rp(total);
+      return total;
+    }
+
+    function collectItems() {
+      const rows = [...document.querySelectorAll(".item-row")];
+      const lines = [];
+      let total = 0;
+
+      for (const r of rows) {
+        const name = r.querySelector(".item-name").value.trim();
+        const qty = r.querySelector(".item-qty").value.trim();
+        const price = Number(r.querySelector(".item-price").value) || 0;
+        total += price;
+        if (name || qty || price > 0) {
+          const qtyPart = qty ? ` (${qty})` : "";
+          const pricePart = price > 0 ? ` - ${rp(price)}` : "";
+          lines.push(`${name || "Item"}${qtyPart}${pricePart}`);
+        }
+      }
+      return { summary: lines.join("\n"), total };
+    }
+
+    function renderTabs() {
+      const bar = document.getElementById("tabBar");
+      bar.innerHTML = STATUS_TABS.map((tab) => {
+        const count = tab === "Semua" ? orders.length : orders.filter((o) => o.status === tab).length;
+        const active = tab === activeTab;
+        return `
+          <button onclick="setTab('${tab}')" class="px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 border ${
+            active ? "bg-[#0b172a] text-white border-[#0b172a]" : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+          }">
+            <span>${tab}</span>
+            <span class="px-1.5 py-0.5 rounded-md text-[11px] ${active ? "bg-[#f97316] text-white" : "bg-slate-200 text-slate-700"}">${count}</span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function setTab(tab) {
+      activeTab = tab;
+      renderTabs();
+      renderOrders();
+    }
+
+    function renderKpis() {
+      document.getElementById("kpiTotal").textContent = orders.length;
+      document.getElementById("kpiPrep").textContent = orders.filter((o) => o.status === "Diterima" || o.status === "Disiapkan").length;
+      document.getElementById("kpiReady").textContent = orders.filter((o) => o.status === "Siap Diambil").length;
+      document.getElementById("kpiDone").textContent = orders.filter((o) => o.status === "Pesanan Diterima").length;
+    }
+
+    function statusBtnStyle(status) {
+      if (status === "Siap Diambil") return "bg-sky-100 text-sky-800 border-sky-200";
+      if (status === "Disiapkan") return "bg-amber-100 text-amber-800 border-amber-200";
+      if (status === "Pesanan Diterima") return "bg-emerald-100 text-emerald-800 border-emerald-200";
+      return "bg-slate-100 text-slate-800 border-slate-200";
+    }
+
+    function renderOrders() {
+      const q = (document.getElementById("searchInput").value || "").toLowerCase().trim();
+      const timeF = document.getElementById("timeFilter").value;
+      const catF = document.getElementById("catFilter").value;
+
+      const filtered = orders.filter((o) => {
+        if (activeTab !== "Semua" && o.status !== activeTab) return false;
+        if (timeF !== "Semua" && o.waktu_sesi !== timeF) return false;
+        if (catF !== "Semua" && o.kategori !== catF) return false;
+        if (q && !String(o.nama_pembeli || "").toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      const list = document.getElementById("ordersList");
+      if (!filtered.length) {
+        list.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-8 text-center text-sm text-slate-500 border border-slate-200">Tidak ada pesanan yang cocok.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map((o) => {
+        const lines = String(o.detail_pesanan || "").split("\n").filter(Boolean);
+        return `
+          <article class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="font-bold text-base text-slate-900">${o.nama_pembeli || "-"}</h3>
+                <p class="text-xs font-semibold text-emerald-600">WA: ${o.no_wa || "-"}</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button onclick="openEdit('${o.order_id}')" title="Edit" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 text-xs">✏️</button>
+                <button onclick="deleteOrder('${o.order_id}')" title="Hapus" class="p-1.5 rounded-lg hover:bg-rose-50 text-slate-500 hover:text-rose-600 text-xs">🗑️</button>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-1.5 text-xs font-medium">
+              <span class="px-2.5 py-1 rounded-lg bg-orange-50 text-orange-700 border border-orange-200">${o.kategori || "Ayam Goreng"}</span>
+              <span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200">☀️ ${o.waktu_sesi || "Siang"}</span>
+              <span class="px-2.5 py-1 rounded-lg bg-slate-50 text-slate-700 border border-slate-200">📅 ${formatTanggalWita(o.tanggal)}</span>
+            </div>
+
+            <div class="space-y-1.5 text-sm border-t border-slate-100 pt-2.5">
+              ${lines.map((line) => `<div class="text-slate-800">${line}</div>`).join("")}
+            </div>
+
+            <div class="bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-xs text-amber-900">
+              <span class="font-bold">Catatan:</span> ${o.catatan || "-"}
+            </div>
+
+            <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+              <span class="text-xs text-slate-500">Total Harga</span>
+              <span class="font-extrabold text-base text-[#ea580c]">${rp(o.total_harga)}</span>
+            </div>
+
+            <select onchange="changeStatus('${o.order_id}', this.value)" class="w-full rounded-xl border px-3 py-2 text-xs font-bold ${statusBtnStyle(o.status)}">
+              ${["Diterima", "Disiapkan", "Siap Diambil", "Pesanan Diterima"].map((st) => `<option value="${st}" ${o.status === st ? "selected" : ""}>${st}</option>`).join("")}
+            </select>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function openModal() {
+      document.getElementById("editOrderId").value = "";
+      document.getElementById("fStatus").value = "Diterima";
+      document.getElementById("modalTitle").textContent = "Tambah Pesanan Baru";
+      document.getElementById("orderForm").reset();
+      document.getElementById("fTanggal").value = todayWitaIso();
+      selectKategori("Ayam Mentah");
+      selectSesi("Pagi");
+      document.getElementById("itemsContainer").innerHTML = "";
+      addItemRow();
+      const mb = document.getElementById("modalBackdrop");
+      mb.classList.remove("hidden");
+      mb.classList.add("flex");
+    }
+
+    function openEdit(orderId) {
+      const o = orders.find((x) => x.order_id === orderId);
+      if (!o) return;
+      document.getElementById("editOrderId").value = o.order_id;
+      document.getElementById("fStatus").value = o.status || "Diterima";
+      document.getElementById("modalTitle").textContent = `Edit Pesanan (${o.order_id})`;
+      document.getElementById("fNama").value = o.nama_pembeli || "";
+      document.getElementById("fWa").value = o.no_wa === "-" ? "" : (o.no_wa || "");
+      document.getElementById("fTanggal").value = todayWitaIso();
+      selectKategori(o.kategori || "Ayam Goreng");
+      selectSesi(o.waktu_sesi || "Siang");
+
+      const container = document.getElementById("itemsContainer");
+      container.innerHTML = "";
+      const lines = String(o.detail_pesanan || "").split("\n").filter(Boolean);
+      if (lines.length) {
+        lines.forEach((line, idx) => {
+          addItemRow({ name: line, qty: "", price: idx === 0 ? (o.total_harga || "") : "" });
+        });
+      } else {
+        addItemRow({ name: "", qty: "", price: o.total_harga || "" });
+      }
+      recalcTotal();
+
+      document.getElementById("fCatatan").value = o.catatan === "-" ? "" : (o.catatan || "");
+      const mb = document.getElementById("modalBackdrop");
+      mb.classList.remove("hidden");
+      mb.classList.add("flex");
+    }
+
+    function closeModal() {
+      const mb = document.getElementById("modalBackdrop");
+      mb.classList.add("hidden");
+      mb.classList.remove("flex");
+    }
+
+    document.getElementById("orderForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const editId = document.getElementById("editOrderId").value;
+      const { summary, total } = collectItems();
+
+      if (!summary) {
+        showToast("Isi minimal 1 item di Rincian Item Pesanan.", "error");
+        return;
+      }
+
+      const saveBtn = document.getElementById("saveBtn");
+      saveBtn.disabled = true;
+      saveBtn.textContent = "Menyimpan...";
+
+      try {
+        const waVal = document.getElementById("fWa").value.trim();
+        const payload = {
+          nama_pembeli: document.getElementById("fNama").value.trim(),
+          no_wa: waVal || "-",
+          tanggal: document.getElementById("fTanggal").value,
+          kategori: selectedKategori,
+          waktu_sesi: selectedSesi,
+          detail_pesanan: summary,
+          total_harga: total,
+          status: document.getElementById("fStatus").value || "Diterima",
+          catatan: document.getElementById("fCatatan").value.trim() || "-"
+        };
+
+        const url = editId ? `/api/orders/${encodeURIComponent(editId)}` : "/api/orders";
+        const method = editId ? "PATCH" : "POST";
+        const res = await fetch(url, {
+          method,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const rawText = await res.text();
+        let data;
+        try {
+          data = JSON.parse(rawText);
+        } catch {
+          throw new Error(`HTTP ${res.status}: Respons server bukan JSON`);
+        }
+
+        if (!res.ok || data.status !== "success") {
+          throw new Error(data.message || "Gagal menyimpan pesanan");
+        }
+
+        closeModal();
+        await loadOrders();
+        showToast(editId ? `Pesanan ${editId} diperbarui.` : `Pesanan ${data.order?.order_id || ""} tersimpan.`);
+      } catch (err) {
+        showToast(err.message || "Gagal menyimpan pesanan", "error");
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = "Simpan Pesanan";
+      }
+    });
+
+    function deleteOrder(orderId) {
+      const o = orders.find((x) => x.order_id === orderId);
+      pendingDeleteId = orderId;
+
+      document.getElementById("deleteOrderSummary").innerHTML = `
+        <div class="flex items-center justify-between">
+          <span class="text-slate-400">Kode Order</span>
+          <span class="font-bold text-[#f97316]">${orderId}</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-slate-400">Pembeli</span>
+          <span class="font-semibold">${o?.nama_pembeli || "-"}</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-slate-400">Total</span>
+          <span class="font-semibold">${rp(o?.total_harga || 0)}</span>
+        </div>
+      `;
+
+      const mb = document.getElementById("deleteModalBackdrop");
+      mb.classList.remove("hidden");
+      mb.classList.add("flex");
+    }
+
+    function closeDeleteModal() {
+      pendingDeleteId = null;
+      const mb = document.getElementById("deleteModalBackdrop");
+      mb.classList.add("hidden");
+      mb.classList.remove("flex");
+    }
+
+    async function confirmDeleteOrder() {
+      if (!pendingDeleteId) return;
+      const targetId = pendingDeleteId;
+      const btn = document.getElementById("confirmDeleteBtn");
+      btn.disabled = true;
+      btn.textContent = "Menghapus...";
+
+      try {
+        const res = await fetch(`/api/orders/${encodeURIComponent(targetId)}`, { method: "DELETE" });
+        const rawText = await res.text();
+        let data;
+        try {
+          data = JSON.parse(rawText);
+        } catch {
+          throw new Error(`HTTP ${res.status}: Respons server bukan JSON`);
+        }
+
+        if (!res.ok || data.status !== "success") {
+          throw new Error(data.message || "Gagal hapus pesanan");
+        }
+
+        orders = orders.filter((o) => o.order_id !== targetId);
+        renderKpis();
+        renderTabs();
+        renderOrders();
+        closeDeleteModal();
+        showToast(`Pesanan ${targetId} berhasil dihapus.`);
+      } catch (err) {
+        showToast(err.message || "Gagal hapus pesanan", "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Ya, Hapus";
+      }
+    }
+
+    async function changeStatus(orderId, status) {
+      const res = await fetch(`/api/orders/${encodeURIComponent(orderId)}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status })
+      });
+      const data = await res.json();
+      if (res.ok && data.status === "success") {
+        orders = orders.map((o) => (o.order_id === orderId ? { ...o, status } : o));
+        renderKpis();
+        renderTabs();
+        renderOrders();
+        showToast(`Status ${orderId} → ${status}`);
+      } else {
+        showToast(data.message || "Gagal update status", "error");
+        loadOrders();
+      }
+    }
+
+    async function loadOrders() {
+      const res = await fetch("/api/orders");
+      const data = await res.json();
+      if (res.ok && data.status === "success") {
+        orders = data.orders || [];
+        renderKpis();
+        renderTabs();
+        renderOrders();
+      }
+    }
+
+    const socket = io();
+    socket.on("order:created", () => loadOrders());
+    socket.on("order:updated", () => loadOrders());
+    socket.on("order:status_updated", () => loadOrders());
+    socket.on("order:deleted", () => loadOrders());
+
+    loadOrders();
+  </script>
+</body>
+</html>

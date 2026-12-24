@@ -1,0 +1,30 @@
+{
+  "orders": [
+    {
+      "order_id": "SFC-001",
+      "tanggal": "25 Des 2026",
+      "waktu_sesi": "Sore",
+      "nama_pembeli": "satria",
+      "no_wa": "087775562506",
+      "kategori": "Ayam Mentah",
+      "detail_pesanan": "goreng (1) - Rp 55.000 - Rp 55.000",
+      "catatan": "-",
+      "total_harga": 55000,
+      "status": "Disiapkan",
+      "created_at": "2026-12-24T19:29:00.475Z"
+    },
+    {
+      "order_id": "SFC-002",
+      "tanggal": "31 Des 2026",
+      "waktu_sesi": "Pagi",
+      "nama_pembeli": "satria 2",
+      "no_wa": "087775562506",
+      "kategori": "Ayam Goreng",
+      "detail_pesanan": "paha (1) - Rp 55.000\ndada (21) - Rp 40.000",
+      "catatan": "-",
+      "total_harga": 95000,
+      "status": "Siap Diambil",
+      "created_at": "2026-12-24T19:29:27.984Z"
+    }
+  ]
+}
