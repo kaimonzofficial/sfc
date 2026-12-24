@@ -1,0 +1,10 @@
+{
+  "platform": "android",
+  "kind": "expo",
+  "name": "SFC",
+  "slug": "sfc",
+  "package": "id.my.kiospanel.sfc.app",
+  "bundle": "id.my.kiospanel.sfc.app",
+  "versionCode": 1,
+  "keySha256": "6B:DE:3A:5F:09:4A:62:EF:F0:44:C4:A6:CD:0D:24:45:65:1B:06:D4:2F:CE:C1:1C:A1:14:7A:EF:82:D3:CF:E1"
+}
