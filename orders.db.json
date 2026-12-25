@@ -1,19 +1,6 @@
 {
   "orders": [
     {
-      "order_id": "SFC-001",
-      "tanggal": "25 Des 2026",
-      "waktu_sesi": "Sore",
-      "nama_pembeli": "satria",
-      "no_wa": "087775562506",
-      "kategori": "Ayam Mentah",
-      "detail_pesanan": "goreng (1) - Rp 55.000 - Rp 55.000",
-      "catatan": "-",
-      "total_harga": 55000,
-      "status": "Disiapkan",
-      "created_at": "2026-12-24T19:29:00.475Z"
-    },
-    {
       "order_id": "SFC-002",
       "tanggal": "31 Des 2026",
       "waktu_sesi": "Pagi",
@@ -25,6 +12,45 @@
       "total_harga": 95000,
       "status": "Siap Diambil",
       "created_at": "2026-12-24T19:29:27.984Z"
+    },
+    {
+      "order_id": "SFC-003",
+      "tanggal": "31 Des 2026",
+      "waktu_sesi": "Siang",
+      "nama_pembeli": "Pandu",
+      "no_wa": "0877676554436",
+      "kategori": "Ayam Mentah",
+      "detail_pesanan": "Dada fillet (2.3kg) - Rp 68.000",
+      "catatan": "-",
+      "total_harga": 68000,
+      "status": "Diterima",
+      "created_at": "2026-12-24T19:49:58.318Z"
+    },
+    {
+      "order_id": "SFC-004",
+      "tanggal": "25 Des 2026",
+      "waktu_sesi": "Pagi",
+      "nama_pembeli": "satria 2",
+      "no_wa": "-",
+      "kategori": "Ayam Mentah",
+      "detail_pesanan": "paha (1) - Rp 55.000",
+      "catatan": "-",
+      "total_harga": 55000,
+      "status": "Pesanan Diterima",
+      "created_at": "2026-12-24T19:51:06.237Z"
+    },
+    {
+      "order_id": "SFC-005",
+      "tanggal": "27 Des 2026",
+      "waktu_sesi": "Sore",
+      "nama_pembeli": "gik",
+      "no_wa": "087775562506",
+      "kategori": "Ayam Goreng",
+      "detail_pesanan": "goreng (0.9) - Rp 55.000",
+      "catatan": "-",
+      "total_harga": 55000,
+      "status": "Pesanan Diterima",
+      "created_at": "2026-12-25T00:05:55.520Z"
     }
   ]
 }
