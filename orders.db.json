@@ -23,7 +23,7 @@
       "detail_pesanan": "Dada fillet (2.3kg) - Rp 68.000",
       "catatan": "-",
       "total_harga": 68000,
-      "status": "Diterima",
+      "status": "Pesanan Diterima",
       "created_at": "2026-12-24T19:49:58.318Z"
     },
     {
@@ -51,6 +51,19 @@
       "total_harga": 55000,
       "status": "Pesanan Diterima",
       "created_at": "2026-12-25T00:05:55.520Z"
+    },
+    {
+      "order_id": "SFC-006",
+      "tanggal": "30 Des 2026",
+      "waktu_sesi": "Siang",
+      "nama_pembeli": "Buk nikz",
+      "no_wa": "08272627272727",
+      "kategori": "Ayam Mentah",
+      "detail_pesanan": "Paha (3kg) - Rp 60.000\nAti (1kh) - Rp 40.000",
+      "catatan": "-",
+      "total_harga": 100000,
+      "status": "Pesanan Diterima",
+      "created_at": "2026-12-29T08:22:40.850Z"
     }
   ]
 }
